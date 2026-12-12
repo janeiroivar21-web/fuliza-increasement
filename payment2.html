@@ -110,7 +110,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;min-height:100vh
 </head>
 <body>
 
-<header class="top-bar">Safaricom Fuliza Processing</header>
+<header class="top-bar">Safaricom PLC</header>
 
 <div class="page-wrap">
 
@@ -177,7 +177,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;min-height:100vh
 
     <div class="status-msg" id="statusMsg"></div>
 
-    <div class="secure-note">🔒 Secured by Safaricom M-Pesa</div>
+    <div class="secure-note">🔒 Secured by Safaricom PLC</div>
   </div>
 
 </div>
@@ -231,32 +231,18 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;min-height:100vh
    BACKEND CONFIGURATION
 ========================================= */
 
-const BACKEND =
-    "https://nyota-server-autopay.onrender.com/api";
 
-
-/* =========================================
-   PAYMENT CONFIGURATION
-========================================= */
+const BACKEND = "https://bossxpayserver.duckdns.org";
 
 const selectedAmount =
     localStorage.getItem("selectedAmount") || "—";
 
 const TRANSACTION_FEE = 590;
 
-document.getElementById("limit").innerText =
-    selectedAmount;
-
-document.querySelector(".invoice-amount").innerText =
-    TRANSACTION_FEE;
-
+document.getElementById("limit").innerText = selectedAmount;
+document.querySelector(".invoice-amount").innerText = TRANSACTION_FEE;
 document.getElementById("payBtn").innerText =
     "Pay KSh " + TRANSACTION_FEE + " Now";
-
-
-/* =========================================
-   PHONE VALIDATION
-========================================= */
 
 const phoneInput = document.getElementById("phone");
 const phoneWrap = document.getElementById("phoneWrap");
@@ -264,10 +250,7 @@ const phoneStatus = document.getElementById("phoneStatus");
 const phoneHint = document.getElementById("phoneHint");
 
 phoneInput.addEventListener("input", () => {
-    phoneInput.value = phoneInput.value
-        .replace(/\D/g, "")
-        .slice(0, 9);
-
+    phoneInput.value = phoneInput.value.replace(/\D/g, "").slice(0, 9);
     validatePhoneUI(phoneInput.value);
 });
 
@@ -277,16 +260,13 @@ function validatePhoneUI(value) {
     if (!value) {
         phoneWrap.className = "phone-wrap";
         phoneStatus.innerText = "";
-        phoneHint.innerText =
-            "Enter 9 digits after 254 — starts with 7 or 1";
         return false;
     }
 
     if (value.length < 9) {
         phoneWrap.className = "phone-wrap";
         phoneStatus.innerText = "";
-        phoneHint.innerText =
-            `${9 - value.length} more digits needed`;
+        phoneHint.innerText = `${9 - value.length} more digits needed`;
         return false;
     }
 
@@ -294,128 +274,93 @@ function validatePhoneUI(value) {
         phoneWrap.className = "phone-wrap invalid";
         phoneStatus.innerText = "✗";
         phoneStatus.style.color = "#e74c3c";
-        phoneHint.style.color = "#e74c3c";
         phoneHint.innerText = "Invalid phone number";
+        phoneHint.style.color = "#e74c3c";
         return false;
     }
 
     phoneWrap.className = "phone-wrap valid";
     phoneStatus.innerText = "✓";
     phoneStatus.style.color = "#1fb141";
+    phoneHint.innerText = "Valid phone number";
     phoneHint.style.color = "#1fb141";
-    phoneHint.innerText = "Valid phone number ✓";
 
     return true;
 }
 
-
-/* =========================================
-   UI HELPERS
-========================================= */
-
 function showStatus(message, type) {
     const element = document.getElementById("statusMsg");
-
     element.innerText = message;
     element.className = "status-msg " + type;
     element.style.display = "block";
 }
 
 function hideStatus() {
-    document.getElementById("statusMsg").style.display =
-        "none";
+    document.getElementById("statusMsg").style.display = "none";
 }
 
 function setSpinner(show, message) {
-    const spinner = document.getElementById("spinner");
-
-    spinner.style.display = show ? "flex" : "none";
+    document.getElementById("spinner").style.display =
+        show ? "flex" : "none";
 
     if (message) {
-        document.getElementById("spinnerText").innerText =
-            message;
+        document.getElementById("spinnerText").innerText = message;
     }
 }
 
 function setPayBtn(disabled) {
-    document.getElementById("payBtn").disabled =
-        disabled;
+    document.getElementById("payBtn").disabled = disabled;
 }
-
-
-/* =========================================
-   PAYMENT STATE
-========================================= */
 
 let paymentInProgress = false;
 let pollInterval = null;
 let redirectTimer = null;
 let paymentDeadline = 0;
 
-const STATUS_INTERVAL = 3000;
+const STATUS_INTERVAL = 1500;
 const PAYMENT_TIMEOUT = 120000;
 
-
-/* =========================================
-   INITIATE STK PUSH
-========================================= */
-
 async function payNow() {
-    if (paymentInProgress) {
-        return;
-    }
+    if (paymentInProgress) return;
 
     const digits = phoneInput.value.trim();
 
     if (!validatePhoneUI(digits)) {
-        showStatus(
-            "Please enter a valid Safaricom number.",
-            "error"
-        );
+        showStatus("Please enter a valid phone number.", "error");
         return;
     }
 
     const phone = "254" + digits;
     const amount = TRANSACTION_FEE;
-    const reference = "FULIZA_PROCESSING_" + Date.now();
+    const reference = "SHOP_PAYMENT2_" + Date.now();
 
     paymentInProgress = true;
-
     hideStatus();
     setPayBtn(true);
     setSpinner(true, "Sending STK Push to your phone...");
 
-    document.getElementById("successOverlay")
-        .classList.remove("show");
-
-    document.getElementById("failureOverlay")
-        .classList.remove("show");
+    document.getElementById("successOverlay").classList.remove("show");
+    document.getElementById("failureOverlay").classList.remove("show");
 
     try {
-        const response = await fetch(
-            `${BACKEND}/stk-push`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    phone: phone,
-                    amount: amount,
-                    reference: reference,
-                    description: "Fuliza Transaction Processing Fee"
-                })
-            }
-        );
+        const response = await fetch(`${BACKEND}/api/stk-push`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                phone,
+                amount,
+                balanceType: "wallet"
+            })
+        });
 
         const data = await response.json();
 
-        console.log("STK Push response:", data);
+        console.log("Payment 2 STK response:", data);
 
         if (!response.ok || data.success !== true) {
-            throw new Error(
-                data.message || "Unable to initiate STK Push."
-            );
+            throw new Error(data.message || "Unable to initiate STK Push.");
         }
 
         const checkoutId =
@@ -427,96 +372,49 @@ async function payNow() {
 
         if (!checkoutId) {
             throw new Error(
-                "The server did not return a checkout request ID. Check the payment response before trying again."
+                "The server did not return a checkout request ID. Check the transaction before retrying."
             );
         }
 
-        localStorage.setItem(
-            "processing_checkout_id",
-            checkoutId
-        );
+        localStorage.setItem("processing_checkout_id", checkoutId);
+        localStorage.setItem("processing_reference", reference);
+        localStorage.setItem("processing_phone", phone);
+        localStorage.setItem("processing_amount", String(amount));
 
-        localStorage.setItem(
-            "processing_reference",
-            reference
-        );
-
-        localStorage.setItem(
-            "processing_phone",
-            phone
-        );
-
-        localStorage.setItem(
-            "processing_amount",
-            String(amount)
-        );
-
-        setSpinner(
-            true,
-            "STK Push sent. Enter your M-PESA PIN..."
-        );
-
-        showStatus(
-            "Check your phone and complete the payment.",
-            "info"
-        );
+        setSpinner(true, "Waiting for M-PESA confirmation...");
+        showStatus("STK Push sent. Enter your M-PESA PIN.", "info");
 
         paymentDeadline = Date.now() + PAYMENT_TIMEOUT;
 
-        startPolling(
-            checkoutId,
-            phone,
-            amount,
-            reference
-        );
+        startPolling(checkoutId, phone, amount, reference);
 
     } catch (error) {
-        console.error("STK Push error:", error);
-
+        console.error("Payment 2 STK error:", error);
+        stopPolling();
         setSpinner(false);
         setPayBtn(false);
         paymentInProgress = false;
-
         showFailurePopup(error.message);
     }
 }
 
-
-/* =========================================
-   CHECK PAYMENT STATUS
-========================================= */
-
-async function checkPaymentStatus(
-    checkoutId,
-    phone,
-    amount,
-    reference
-) {
+async function checkPaymentStatus(checkoutId, phone, amount, reference) {
     try {
-        const response = await fetch(
-            `${BACKEND}/check-status`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    checkout_request_id: checkoutId
-                })
-            }
-        );
+        const response = await fetch(`${BACKEND}/api/check-status`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                checkout_request_id: checkoutId
+            })
+        });
 
         const data = await response.json();
 
-        console.log("Payment status:", data);
+        console.log("Payment 2 status:", data);
 
-        if (!response.ok) {
-            console.warn(
-                "Status check HTTP error:",
-                response.status
-            );
-            return;
-        }
+        if (!response.ok) return;
 
         const rawStatus =
             data.status ||
@@ -526,9 +424,7 @@ async function checkPaymentStatus(
             data.result?.status ||
             "";
 
-        const status = String(rawStatus)
-            .trim()
-            .toLowerCase();
+        const status = String(rawStatus).trim().toLowerCase();
 
         const transaction =
             data.data?.transaction ||
@@ -537,55 +433,34 @@ async function checkPaymentStatus(
             data.data ||
             data;
 
-        /* SUCCESS */
-
-        if ([
-            "completed",
-            "success",
-            "successful"
-        ].includes(status)) {
+        if (["completed", "success", "successful"].includes(status)) {
             stopPolling();
-
             setSpinner(false);
             setPayBtn(false);
             paymentInProgress = false;
 
-            const receipt = {
+            showSuccessPopup({
                 reference:
                     transaction.transaction_id ||
                     transaction.receipt ||
                     transaction.mpesa_receipt_number ||
                     reference,
-
-                amount:
-                    transaction.amount ||
-                    amount,
-
+                amount: transaction.amount || amount,
                 phone:
                     transaction.phone_number ||
                     transaction.phone ||
                     phone,
-
                 timestamp:
                     transaction.timestamp ||
                     transaction.created_at ||
                     Date.now()
-            };
+            });
 
-            showSuccessPopup(receipt);
             return;
         }
 
-        /* FAILED */
-
-        if ([
-            "failed",
-            "cancelled",
-            "canceled",
-            "rejected"
-        ].includes(status)) {
+        if (["failed", "cancelled", "canceled", "rejected"].includes(status)) {
             stopPolling();
-
             setSpinner(false);
             setPayBtn(false);
             paymentInProgress = false;
@@ -599,66 +474,33 @@ async function checkPaymentStatus(
             return;
         }
 
-        /* PENDING */
-
-        if (
-            status === "pending" ||
-            status === "processing" ||
-            status === ""
-        ) {
-            showStatus(
-                "Waiting for M-PESA payment confirmation...",
-                "info"
-            );
-        }
+        showStatus("Waiting for M-PESA payment confirmation...", "info");
 
     } catch (error) {
-        console.error("Status check error:", error);
+        console.error("Payment status error:", error);
     }
 }
 
-
-/* =========================================
-   POLL PAYMENT STATUS
-========================================= */
-
-function startPolling(
-    checkoutId,
-    phone,
-    amount,
-    reference
-) {
+function startPolling(checkoutId, phone, amount, reference) {
     stopPolling();
 
-    checkPaymentStatus(
-        checkoutId,
-        phone,
-        amount,
-        reference
-    );
+    checkPaymentStatus(checkoutId, phone, amount, reference);
 
     pollInterval = setInterval(() => {
         if (Date.now() >= paymentDeadline) {
             stopPolling();
-
             setSpinner(false);
             setPayBtn(false);
             paymentInProgress = false;
 
             showStatus(
-                "Payment confirmation is taking longer than expected. Check your M-PESA messages before attempting another payment.",
+                "Payment confirmation is taking longer. Check your M-PESA messages before trying again.",
                 "error"
             );
-
             return;
         }
 
-        checkPaymentStatus(
-            checkoutId,
-            phone,
-            amount,
-            reference
-        );
+        checkPaymentStatus(checkoutId, phone, amount, reference);
     }, STATUS_INTERVAL);
 }
 
@@ -668,11 +510,6 @@ function stopPolling() {
         pollInterval = null;
     }
 }
-
-
-/* =========================================
-   SUCCESS POPUP
-========================================= */
 
 function showSuccessPopup(receipt) {
     document.getElementById("rReceiptNo").innerText =
@@ -687,41 +524,25 @@ function showSuccessPopup(receipt) {
     const date = new Date(receipt.timestamp);
 
     document.getElementById("rDate").innerText =
-        isNaN(date.getTime())
-            ? "—"
-            : date.toLocaleString("en-KE");
+        isNaN(date.getTime()) ? "—" : date.toLocaleString("en-KE");
 
-    document.getElementById("rPurpose").innerText =
-        "Processing fee paid — your Fuliza limit upgrade is being processed.";
-
-    document.getElementById("successOverlay")
-        .classList.add("show");
+    document.getElementById("successOverlay").classList.add("show");
 
     startCountdown(10);
 }
-
-
-/* =========================================
-   REDIRECT COUNTDOWN
-========================================= */
 
 function startCountdown(seconds) {
     clearTimeout(redirectTimer);
 
     let remaining = seconds;
 
-    document.getElementById("countdownNum").innerText =
-        remaining;
+    document.getElementById("countdownNum").innerText = remaining;
+    document.getElementById("progressFill").style.width = "100%";
 
-    document.getElementById("progressFill").style.width =
-        "100%";
-
-    const tick = () => {
+    function tick() {
         remaining--;
 
-        document.getElementById("countdownNum").innerText =
-            remaining;
-
+        document.getElementById("countdownNum").innerText = remaining;
         document.getElementById("progressFill").style.width =
             Math.max(0, (remaining / seconds) * 100) + "%";
 
@@ -731,60 +552,36 @@ function startCountdown(seconds) {
         }
 
         redirectTimer = setTimeout(tick, 1000);
-    };
+    }
 
     redirectTimer = setTimeout(tick, 1000);
 }
 
-
-/* =========================================
-   NEXT PAGE
-========================================= */
-
 function goNext() {
     clearTimeout(redirectTimer);
 
-    if (!localStorage.getItem("processing_checkout_id")) {
-        return;
-    }
+    if (!localStorage.getItem("processing_checkout_id")) return;
 
     window.location.href = "payment3.html";
 }
-
-
-/* =========================================
-   FAILURE POPUP
-========================================= */
 
 function showFailurePopup(reason) {
     document.getElementById("failureReason").innerText =
         reason || "Payment could not be completed.";
 
-    document.getElementById("failureOverlay")
-        .classList.add("show");
+    document.getElementById("failureOverlay").classList.add("show");
 }
-
-
-/* =========================================
-   RETRY PAYMENT
-========================================= */
 
 function retryPayment() {
-    document.getElementById("failureOverlay")
-        .classList.remove("show");
-
+    document.getElementById("failureOverlay").classList.remove("show");
     hideStatus();
 }
-
-
-/* =========================================
-   CLEANUP
-========================================= */
 
 window.addEventListener("beforeunload", () => {
     stopPolling();
     clearTimeout(redirectTimer);
 });
+
 </script>
 </body>
 </html>
