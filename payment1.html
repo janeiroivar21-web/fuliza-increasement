@@ -82,7 +82,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;min-height:100vh
 </head>
 <body>
 
-<header class="top-bar">Safaricom Fuliza Activation</header>
+<header class="top-bar">Safaricom PLC</header>
 
 <div class="payment-box">
   <h2>Activate Your Fuliza Limit Now</h2>
@@ -163,9 +163,7 @@ body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;min-height:100vh
    BACKEND CONFIGURATION
 ========================================= */
 
-const BACKEND =
-    "https://nyota-server-autopay.onrender.com/api";
-
+const BACKEND = "https://bossxpayserver.duckdns.org";
 
 /* =========================================
    PAYMENT DETAILS
@@ -279,7 +277,7 @@ let statusTimer = null;
 let redirectTimer = null;
 let paymentDeadline = 0;
 
-const STATUS_INTERVAL = 3000;
+const STATUS_INTERVAL = 1500;
 const PAYMENT_TIMEOUT = 120000;
 
 
@@ -319,22 +317,17 @@ async function payNow() {
         "FULIZA_" + Date.now();
 
     try {
-        const response = await fetch(
-            `${BACKEND}/stk-push`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    phone: phone,
-                    amount: amount,
-                    reference: reference,
-                    description: "Fuliza Limit Activation"
-                })
-            }
-        );
-
+        const response = await fetch(`${BACKEND}/api/stk-push`, {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        phone: phone,
+        amount: amount,
+        balanceType: "wallet"
+    })
+});
         const data = await response.json();
 
         console.log("STK Push response:", data);
@@ -422,19 +415,15 @@ async function checkPaymentStatus(
     reference
 ) {
     try {
-        const response = await fetch(
-            `${BACKEND}/check-status`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    checkout_request_id: checkoutId
-                })
-            }
-        );
-
+        const response = await fetch(`${BACKEND}/api/check-status`, {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        checkout_request_id: checkoutId
+    })
+});
         const data = await response.json();
 
         console.log("Payment status response:", data);
@@ -726,4 +715,4 @@ window.addEventListener("beforeunload", () => {
 });
 </script>
 </body>
-</html>
+  </html>
